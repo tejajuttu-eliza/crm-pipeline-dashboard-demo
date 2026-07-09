@@ -11,6 +11,7 @@ import {
   rankAccountPriorities,
   riskLabel,
   scoreDealRisk,
+  sortOpportunities,
   summarizeOwners,
   summarizePipeline
 } from "../src/crm.js";
@@ -344,6 +345,77 @@ describe("enrichOpportunities", () => {
     assert.equal(opportunities[0].account.name, "Enterprise Co");
     assert.equal(opportunities[0].weightedAmount, 60000);
     assert.equal(opportunities[0].forecastCategory, "At Risk");
+  });
+});
+
+describe("sortOpportunities", () => {
+  it("sorts mission priority by parent account priority, risk, amount, name, and ID without mutating input", () => {
+    const opportunities = [
+      { id: "opp-z", name: "Zulu", priorityValue: 200000, riskScore: 50, amount: 90000 },
+      { id: "opp-b", name: "Alpha", parentPriorityValue: 200000, riskScore: 60, amount: 75000 },
+      { id: "opp-a", name: "Alpha", parentPriorityValue: 200000, riskScore: 60, amount: 75000 },
+      { id: "opp-c", name: "Cascade", priorityValue: 100000, riskScore: 95, amount: 250000 }
+    ];
+    const originalOrder = opportunities.map((opportunity) => opportunity.id);
+
+    const sorted = sortOpportunities(opportunities, "mission-priority");
+
+    assert.deepEqual(
+      sorted.map((opportunity) => opportunity.id),
+      ["opp-a", "opp-b", "opp-z", "opp-c"]
+    );
+    assert.deepEqual(
+      opportunities.map((opportunity) => opportunity.id),
+      originalOrder
+    );
+  });
+
+  it("sorts financial impact by amount, weighted amount, risk, name, and ID", () => {
+    const opportunities = [
+      { id: "opp-low", name: "Low", amount: 50000, weightedAmount: 50000, riskScore: 90 },
+      { id: "opp-z", name: "Zulu", amount: 100000, weightedAmount: 60000, riskScore: 40 },
+      { id: "opp-b", name: "Alpha", amount: 100000, weightedAmount: 60000, riskScore: 45 },
+      { id: "opp-a", name: "Alpha", amount: 100000, weightedAmount: 60000, riskScore: 45 },
+      { id: "opp-weighted", name: "Weighted", amount: 100000, weightedAmount: 70000, riskScore: 10 }
+    ];
+
+    assert.deepEqual(
+      sortOpportunities(opportunities, "financial-impact").map((opportunity) => opportunity.id),
+      ["opp-weighted", "opp-a", "opp-b", "opp-z", "opp-low"]
+    );
+  });
+
+  it("sorts risk by risk score, close-date urgency from the demo date, amount, name, and ID", () => {
+    const opportunities = [
+      { id: "opp-missing", name: "Missing", riskScore: 80, closeDate: "", amount: 400000 },
+      { id: "opp-later", name: "Later", riskScore: 80, closeDate: "2026-06-30", amount: 300000 },
+      { id: "opp-z", name: "Zulu", riskScore: 80, closeDate: "2026-06-05", amount: 50000 },
+      { id: "opp-b", name: "Alpha", riskScore: 80, closeDate: "2026-06-05", amount: 100000 },
+      { id: "opp-a", name: "Alpha", riskScore: 80, closeDate: "2026-06-05", amount: 100000 },
+      { id: "opp-low", name: "Low", riskScore: 70, closeDate: "2026-05-20", amount: 900000 }
+    ];
+
+    assert.deepEqual(
+      sortOpportunities(opportunities, "risk").map((opportunity) => opportunity.id),
+      ["opp-a", "opp-b", "opp-z", "opp-later", "opp-missing", "opp-low"]
+    );
+  });
+
+  it("falls back to mission priority for missing or unknown modes and handles sparse values safely", () => {
+    const opportunities = [
+      { id: "opp-missing", name: "Missing" },
+      { id: "opp-priority", name: "Priority", priorityValue: "250000" },
+      { id: "opp-parent", name: "Parent", parentPriorityValue: 250000, riskScore: "not numeric" }
+    ];
+
+    assert.deepEqual(
+      sortOpportunities(opportunities, "unknown-mode").map((opportunity) => opportunity.id),
+      ["opp-parent", "opp-priority", "opp-missing"]
+    );
+    assert.deepEqual(
+      sortOpportunities(opportunities).map((opportunity) => opportunity.id),
+      ["opp-parent", "opp-priority", "opp-missing"]
+    );
   });
 });
 

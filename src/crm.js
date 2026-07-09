@@ -117,6 +117,11 @@ export function rankAccountPriorities(data, owner = "all", options = {}) {
     .sort(compareAccountPriority);
 }
 
+export function sortOpportunities(opportunities, mode = "mission-priority") {
+  const comparator = opportunitySortComparator(mode);
+  return [...asArray(opportunities)].sort(comparator);
+}
+
 export function dealRiskReasons(opportunity, account, options = {}) {
   const reasons = [];
   const lastActivityDays = toNumber(opportunity?.lastActivityDays);
@@ -289,6 +294,50 @@ function compareAccountPriority(a, b) {
   );
 }
 
+function opportunitySortComparator(mode) {
+  if (mode === "financial-impact") return compareOpportunityFinancialImpact;
+  if (mode === "risk") return compareOpportunityRisk;
+  return compareOpportunityMissionPriority;
+}
+
+function compareOpportunityMissionPriority(a, b) {
+  return (
+    compareNumbersDescending(parentPriorityValue(a), parentPriorityValue(b)) ||
+    compareNumbersDescending(toNumber(a?.riskScore), toNumber(b?.riskScore)) ||
+    compareNumbersDescending(toNumber(a?.amount), toNumber(b?.amount)) ||
+    compareStrings(a?.name, b?.name) ||
+    compareStrings(a?.id, b?.id)
+  );
+}
+
+function compareOpportunityFinancialImpact(a, b) {
+  return (
+    compareNumbersDescending(toNumber(a?.amount), toNumber(b?.amount)) ||
+    compareNumbersDescending(toNumber(a?.weightedAmount), toNumber(b?.weightedAmount)) ||
+    compareNumbersDescending(toNumber(a?.riskScore), toNumber(b?.riskScore)) ||
+    compareStrings(a?.name, b?.name) ||
+    compareStrings(a?.id, b?.id)
+  );
+}
+
+function compareOpportunityRisk(a, b) {
+  return (
+    compareNumbersDescending(toNumber(a?.riskScore), toNumber(b?.riskScore)) ||
+    compareNumbersAscending(closeDateUrgency(a), closeDateUrgency(b)) ||
+    compareNumbersDescending(toNumber(a?.amount), toNumber(b?.amount)) ||
+    compareStrings(a?.name, b?.name) ||
+    compareStrings(a?.id, b?.id)
+  );
+}
+
+function parentPriorityValue(opportunity) {
+  return firstNumber(opportunity?.priorityValue, opportunity?.parentPriorityValue);
+}
+
+function closeDateUrgency(opportunity) {
+  return daysUntil(opportunity?.closeDate, { today: DEMO_TODAY });
+}
+
 function accountPriorityReasons({
   account,
   openOpportunities,
@@ -383,6 +432,24 @@ function safeText(value) {
 function toNumber(value) {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
+}
+
+function firstNumber(...values) {
+  for (const value of values) {
+    const number = Number(value);
+    if (Number.isFinite(number)) return number;
+  }
+  return 0;
+}
+
+function compareNumbersDescending(a, b) {
+  if (a === b) return 0;
+  return b - a;
+}
+
+function compareNumbersAscending(a, b) {
+  if (a === b) return 0;
+  return a - b;
 }
 
 function compareStrings(a, b) {
