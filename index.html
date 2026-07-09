@@ -3,55 +3,100 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CRM Pipeline Dashboard</title>
+    <title>Pipeline Pulse Mission Control</title>
     <link rel="stylesheet" href="src/styles.css">
   </head>
   <body>
-    <header class="app-header">
-      <div>
+    <header class="app-header" role="banner">
+      <div class="command-copy">
         <p class="eyebrow">Pipeline Pulse CRM</p>
-        <h1>CRM Pipeline Dashboard</h1>
+        <h1>Mission Control</h1>
+        <p class="command-summary">Account priority, deal risk, and revenue exposure in one operational view.</p>
       </div>
       <div class="header-actions">
         <label for="owner-filter">Owner</label>
         <select id="owner-filter">
           <option value="all">All owners</option>
         </select>
+        <p class="filter-context">Filtered book context updates every surface.</p>
       </div>
     </header>
 
-    <main>
-      <section class="metrics" aria-label="Pipeline metrics">
-        <article>
+    <main class="mission-shell">
+      <section class="metrics" aria-label="Telemetry strip">
+        <article class="metric-card">
+          <p>Open Pipeline</p>
           <span id="metric-open">$0</span>
-          <p>Open pipeline</p>
+          <small>Visible owner scope</small>
         </article>
-        <article>
+        <article class="metric-card">
+          <p>Weighted Pipeline</p>
           <span id="metric-weighted">$0</span>
-          <p>Weighted pipeline</p>
+          <small>Stage-adjusted forecast</small>
         </article>
-        <article>
+        <article class="metric-card">
+          <p>Critical Deals</p>
           <span id="metric-critical">0</span>
-          <p>Critical deals</p>
+          <small>High-attention exposure</small>
         </article>
-        <article>
+        <article class="metric-card">
+          <p>Overdue Tasks</p>
           <span id="metric-overdue">0</span>
-          <p>Overdue tasks</p>
+          <small>Open execution debt</small>
         </article>
       </section>
 
-      <section class="layout">
-        <aside class="account-panel">
-          <h2>Account Health</h2>
-          <div id="account-list" class="account-list"></div>
-        </aside>
+      <section class="mission-grid" aria-label="Mission Control workspace">
+        <section class="priority-region" aria-labelledby="priority-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Priority Targets</p>
+              <h2 id="priority-title">Account Queue</h2>
+            </div>
+            <span class="status-chip status-critical">Ranked</span>
+          </div>
+          <div id="account-list" class="account-list" aria-live="polite">
+            <article class="placeholder-row" aria-label="Priority targets loading">
+              <span></span>
+              <div>
+                <strong>Loading account targets</strong>
+                <p>Owner scope, health, and exposure will appear here.</p>
+              </div>
+            </article>
+          </div>
+        </section>
 
-        <section class="pipeline-panel">
-          <div class="panel-heading">
-            <h2>Open Opportunities</h2>
+        <section class="intelligence-region" aria-labelledby="intelligence-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Selected-Account Intelligence</p>
+              <h2 id="intelligence-title">Account Context</h2>
+            </div>
+            <span class="status-chip status-neutral">Standby</span>
+          </div>
+          <div class="intelligence-placeholder" role="status">
+            <p class="placeholder-kicker">No target selected yet</p>
+            <p>Selection details, contacts, tasks, activity, and related opportunities are reserved for the next workflow layer.</p>
+          </div>
+        </section>
+
+        <section class="radar-region" aria-labelledby="radar-title">
+          <div class="section-heading radar-heading">
+            <div>
+              <p class="eyebrow">Opportunity Radar</p>
+              <h2 id="radar-title">Open Opportunities</h2>
+            </div>
             <p id="result-count">0 deals</p>
           </div>
-          <div id="opportunity-list" class="opportunity-list"></div>
+          <div id="opportunity-list" class="opportunity-list" aria-live="polite">
+            <article class="placeholder-row" aria-label="Opportunities loading">
+              <span></span>
+              <div>
+                <strong>Loading radar contacts</strong>
+                <p>Deal risk, stage, amount, and next step will appear here.</p>
+              </div>
+            </article>
+          </div>
         </section>
       </section>
     </main>
