@@ -76,6 +76,7 @@ export function rankAccountPriorities(data, owner = "all", options = {}) {
         accountId: account.id,
         id: account.id,
         name: account.name ?? "",
+        accountName: account.name ?? "",
         owner: account.owner ?? "",
         health: account.health ?? "",
         arr: toNumber(account.arr),
@@ -85,23 +86,27 @@ export function rankAccountPriorities(data, owner = "all", options = {}) {
         openOpportunityCount: openOpportunities.length,
         openOpportunityValue,
         weightedOpenOpportunityValue,
+        weightedOpportunityValue: weightedOpenOpportunityValue,
         healthAdjustedArrExposure,
         financialExposure,
         highestOpportunityRiskScore,
         highestOpportunityRiskOpportunityId: highestRiskOpportunity?.id ?? null,
         highestOpportunityRiskOpportunityName: highestRiskOpportunity?.name ?? null,
         highestOpportunityRiskLabel: highestRiskOpportunity ? highestRiskOpportunity.riskLabel : "Low",
+        highestRiskOpportunityId: highestRiskOpportunity?.id ?? null,
+        highestRiskOpportunityName: highestRiskOpportunity?.name ?? null,
+        highestRiskOpportunityLabel: highestRiskOpportunity ? highestRiskOpportunity.riskLabel : "Low",
         openTaskCount: openTasks.length,
         overdueOpenTaskCount,
         riskUrgencyBoost,
         overdueTaskBoost,
         priorityValue,
         tier: priorityTier(priorityValue),
+        priorityTier: priorityTier(priorityValue),
         reasons: accountPriorityReasons({
           account,
           openOpportunities,
-          openOpportunityValue,
-          healthAdjustedArrExposure,
+          financialExposure,
           highestRiskOpportunity,
           riskUrgencyBoost,
           overdueOpenTasks,
@@ -130,11 +135,11 @@ export function dealRiskReasons(opportunity, account, options = {}) {
     ], opportunity);
   }
 
-  if (!safeText(opportunity?.nextStep).trim()) {
+  if (Object.hasOwn(opportunity ?? {}, "nextStep") && !safeText(opportunity?.nextStep).trim()) {
     addRiskReason(reasons, "missing_next_step", 24, "No next step is recorded.", ["nextStep"], opportunity);
   }
 
-  if (toNumber(opportunity?.contactCoverage) < 2) {
+  if (Object.hasOwn(opportunity ?? {}, "contactCoverage") && toNumber(opportunity?.contactCoverage) < 2) {
     addRiskReason(reasons, "low_contact_coverage", 16, "Fewer than two contacts are covered.", [
       "contactCoverage"
     ], opportunity);
@@ -287,8 +292,7 @@ function compareAccountPriority(a, b) {
 function accountPriorityReasons({
   account,
   openOpportunities,
-  openOpportunityValue,
-  healthAdjustedArrExposure,
+  financialExposure,
   highestRiskOpportunity,
   riskUrgencyBoost,
   overdueOpenTasks,
@@ -296,21 +300,12 @@ function accountPriorityReasons({
 }) {
   const reasons = [];
 
-  if (openOpportunityValue > 0) {
+  if (financialExposure > 0) {
     reasons.push({
-      code: "open_opportunity_value",
-      value: openOpportunityValue,
-      message: `Open opportunities total ${openOpportunityValue}.`,
-      sourceIds: openOpportunities.map((opportunity) => opportunity.id).filter(Boolean)
-    });
-  }
-
-  if (healthAdjustedArrExposure > 0) {
-    reasons.push({
-      code: "health_adjusted_arr_exposure",
-      value: healthAdjustedArrExposure,
-      message: `${account.health} health exposes ${healthAdjustedArrExposure} of ARR.`,
-      sourceIds: [account.id].filter(Boolean)
+      code: "financial_exposure",
+      value: financialExposure,
+      message: `Financial exposure totals ${financialExposure}.`,
+      sourceIds: [account.id, ...openOpportunities.map((opportunity) => opportunity.id)].filter(Boolean)
     });
   }
 
